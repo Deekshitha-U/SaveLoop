@@ -23,3 +23,101 @@
 @media(max-width:1000px){.bookmarks-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid{grid-template-columns:1fr}.hero-section{grid-template-columns:1fr;min-height:0;padding:45px 0 110px}.hero-copy h1{max-width:730px}.hero-product{max-width:760px;width:100%;margin:auto}.platform-section{flex-direction:column;align-items:flex-start}.form-columns{grid-template-columns:1fr}.form-aside{display:grid;grid-template-columns:repeat(3,1fr)}.category-grid{grid-template-columns:repeat(2,1fr)}.admin-info-grid{grid-template-columns:repeat(2,1fr)}.auth-main{gap:30px}.auth-card{padding:35px 26px}.auth-showcase h1{font-size:42px}}
 @media(max-width:780px){.container{width:calc(100% - 36px)}.app-sidebar{position:fixed;left:-280px;width:260px;min-width:260px;transition:left .25s ease}.app-sidebar.mobile-show{left:0}.sidebar-overlay.show{display:block;position:fixed;inset:0;background:#0009;z-index:25}.menu-toggle,.mobile-sidebar-close{display:grid;place-items:center}.app-main{padding:26px 18px 60px}.app-topbar{padding:0 18px}.topbar-quick-search,.topbar-crumb{display:none}.topbar-actions{gap:10px}.public-nav{height:74px}.public-nav nav{display:none}.public-actions{gap:10px}.hero-copy h1{font-size:clamp(43px,9vw,69px)}.feature-grid{grid-template-columns:repeat(2,1fr)}.steps-grid{grid-template-columns:1fr}.final-cta{flex-direction:column;align-items:flex-start}.auth-main{grid-template-columns:1fr;padding:25px 0 60px}.auth-showcase{display:none}.auth-form-panel{justify-self:center;max-width:530px}.auth-card{padding:35px}.filter-grid{grid-template-columns:repeat(2,1fr)}.settings-grid,.profile-grid{grid-template-columns:1fr}}
 @media(max-width:530px){.container{width:calc(100% - 28px)}.public-actions>a:first-child{display:none}.brand{font-size:20px}.brand-symbol{font-size:35px}.hero-section{padding-top:50px}.hero-copy h1{font-size:43px}.hero-ctas{flex-wrap:wrap}.hero-points{gap:12px}.product-content{grid-template-columns:80px 1fr}.product-side{font-size:9px}.product-side span{padding:10px 3px}.product-main{padding:10px}.product-cards{grid-template-columns:repeat(2,1fr)}.product-mini-card:nth-child(3){display:none}.hero-ai-chip{right:0;bottom:-55px}.feature-grid,.category-grid,.bookmarks-grid{grid-template-columns:1fr}.feature-card{min-height:0}.platform-section{padding:20px}.platform-tiles{justify-content:flex-start}.platform-tiles span{padding:12px}.page-header{align-items:flex-start;flex-direction:column;margin-bottom:24px}.page-header h1{font-size:33px}.stats-grid,.three-stats{grid-template-columns:repeat(2,1fr)}.stat-card{min-height:135px;padding:15px}.stat-card strong{font-size:30px}.app-main{padding:23px 14px 60px}.app-topbar{min-height:69px;padding:0 13px}.topbar-add{padding:10px}.topbar-add span{display:none}.topbar-actions{gap:6px}.filter-grid,.bookmark-form .two-col{grid-template-columns:1fr}.date-filter{gap:7px}.bookmark-compact{flex-direction:column}.bookmark-compact .bookmark-art{width:100%;height:130px}.form-aside{display:flex}.url-field{grid-template-columns:1fr}.bookmark-form,.detail-main,.detail-meta{padding:18px}.details-grid{grid-template-columns:1fr}.category-create,.reminder-form{grid-template-columns:1fr}.settings-grid{grid-template-columns:1fr}.search-big{flex-wrap:wrap}.search-big input{flex-basis:calc(100% - 42px)}.search-big .btn{width:100%}.reminder-row{flex-wrap:wrap}.reminder-actions{width:100%;justify-content:flex-end}.admin-user-card{flex-wrap:wrap}.admin-info-grid{grid-template-columns:1fr 1fr}.auth-card{padding:29px 21px}.auth-card h2{font-size:31px}.demo-buttons{grid-template-columns:1fr}.ai-root{right:14px;bottom:13px}.ai-fab{width:54px;height:54px;border-radius:16px}.footer-links{flex-wrap:wrap}.final-cta{padding:25px 20px}}
+
+/* SaveLoop bookmark analysis – merged into index.css */
+.analyzer-intro{font-size:18px;font-weight:750;letter-spacing:-.015em;margin:12px 0 4px}
+.analyzer-help{font-size:13px;line-height:1.65;color:var(--muted);margin:0 0 18px}
+.analyzer-state{display:flex;align-items:flex-start;gap:10px;padding:15px;border-radius:13px;margin:14px 0;border:1px solid #c9ae8f;background:rgba(220,140,82,.09);font-size:13px;line-height:1.5}
+.analyzer-state strong{font-weight:750;display:block;margin-bottom:3px}
+.analyzer-state p{font-size:12px;margin:3px 0 6px;color:var(--muted)}
+.analyzer-state small{font-size:11px;color:var(--muted)}
+.analyzer-state svg{flex-shrink:0;margin-top:1px;color:#a76436}
+.analyzer-success{border-color:#9ebda5;background:rgba(80,154,108,.08)}
+.analyzer-success svg{color:#3f9262}
+.analyzer-working{align-items:center}
+.analyzer-details-toggle{display:inline-flex;align-items:center;gap:8px;margin:13px 0;padding:10px 0;border:0;background:transparent;color:#ae642e;font-size:13px;font-weight:700;cursor:pointer}
+.analyzer-details-toggle:hover{text-decoration:underline}
+.analyzer-fields{display:flex;flex-direction:column;gap:14px;padding:4px 0 12px}
+.analyzer-preview{margin:13px 0 3px;padding:13px;border-radius:11px;border:1px solid var(--border);background:var(--panel,#fdf8f5);display:flex;flex-direction:column;gap:4px}
+.analyzer-preview strong{font-size:13px}
+.analyzer-preview small,.analyzer-tagline{font-size:11px;color:var(--muted)}
+.analyzer-footer-note{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);margin-top:8px}
+.analyzer-footer-note svg{flex-shrink:0}
+@media (prefers-reduced-motion: no-preference){.analyzer-state,.analyzer-fields,.analyzer-preview{animation:analyzer-appear .22s ease-out both}}
+@keyframes analyzer-appear{from{opacity:.25;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* SaveLoop reminders, actionable categories and bookmark shortcut – merged into index.css */
+/* SaveLoop targeted improvements: reminder popup, actionable categories and shortcut. */
+.sl-reminder-notifications {
+  position: fixed; right: 18px; top: 18px; width: min(388px, calc(100vw - 36px));
+  z-index: 2147483000; display: grid; gap: 10px; pointer-events: none;
+}
+.sl-reminder-toast {
+  pointer-events: auto; background: #fffaf6; color: #34251c;
+  border: 1px solid #e5c6b7; border-radius: 17px; padding: 16px;
+  box-shadow: 0 14px 36px rgba(51,31,17,.2); display: flex; align-items: flex-start;
+  gap: 10px; animation: sl-toast-enter .25s ease both;
+}
+@keyframes sl-toast-enter { from { opacity: 0; transform: translateY(-9px); } to { opacity: 1; transform: translateY(0); } }
+.sl-reminder-toast-icon { color: #be613c; flex-shrink: 0; }
+.sl-reminder-toast-content { flex: 1; min-width: 0; }
+.sl-reminder-toast-content strong { display: block; font-size: 14px; line-height: 1.4; }
+.sl-reminder-toast-content p { font-size: 13px; overflow-wrap: anywhere; margin: 7px 0 3px; }
+.sl-reminder-toast-content small { display: block; color: #786558; font-size: 11px; margin-bottom: 12px; }
+.sl-reminder-open { display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  color: white; background: #b85b35; border: none; border-radius: 9px; padding: 10px 13px;
+  font: inherit; font-size: 12px; font-weight: 750; }
+.sl-reminder-open:hover { background: #9d4629; }
+.sl-reminder-dismiss { border: 0; background: transparent; color: #786558; cursor: pointer;
+  padding: 2px; border-radius: 6px; }
+.sl-reminder-dismiss:hover { background: #f5e9e1; }
+
+.sl-time-fields { display: grid; grid-template-columns: minmax(120px, 2fr) repeat(3, minmax(62px, 1fr)); gap: 8px; min-width: 0; }
+.sl-time-fields label { min-width: 0; display: grid; gap: 5px; font-size: 12px; }
+.sl-time-fields label span { color: var(--muted, #8a7c75); }
+.sl-time-fields .input { width: 100%; min-width: 0; }
+.sl-time-preview { grid-column: 1 / -1; color: var(--muted, #8a7c75); font-size: 11px; }
+.sl-reminder-form { display: grid; grid-template-columns: minmax(135px, .8fr) minmax(170px, 1fr) minmax(340px, 2.1fr) auto;
+  align-items: center; gap: 14px; }
+.sl-reminder-form-intro { min-width: 0; }
+.sl-reminder-form > .input { min-width: 0; width: 100%; }
+.sl-reminder-form > button { white-space: nowrap; }
+.sl-reminder-stat { font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.sl-reminder-stat:hover, .sl-reminder-stat:focus-visible { transform: translateY(-3px); box-shadow: 0 12px 25px rgba(94,48,29,.11); border-color: #dca183; }
+.sl-reminder-stat.sl-selected { border-color: #bd633b; box-shadow: inset 0 0 0 1px #bd633b; }
+.sl-reminder-list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.sl-reminder-list-head h2 { margin-bottom: 0; }
+.sl-friendly-error { color: #aa3e2b; padding: 9px 0; font-size: 13px; }
+.sl-reschedule-fields { width: 100%; display: flex; flex-wrap: wrap; padding-left: 0; }
+.sl-reschedule-fields .sl-time-fields { flex: 1 1 420px; }
+
+.sl-category-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.sl-category-card:hover { transform: translateY(-3px); border-color: #dfa98c;
+  box-shadow: 0 13px 26px rgba(75,37,17,.11); }
+.sl-category-open { color: inherit; text-decoration: none; flex: 1; display: flex; align-items: center; gap: 13px; min-width: 0; }
+.sl-category-open:hover .category-content h3 { color: #bd5c34; }
+.sl-category-open:focus-visible { outline: 2px solid #c66b45; border-radius: 9px; outline-offset: 4px; }
+.sl-category-open .category-content { flex: 1; }
+.sl-category-arrow { opacity: .6; color: #bf673f; transition: transform .2s ease, opacity .2s ease; }
+.sl-category-card:hover .sl-category-arrow { transform: translate(2px,-2px); opacity: 1; }
+.sl-category-edit { flex: 1; }
+.sl-dashboard-category { color: inherit; display: block; border-radius: 10px; padding: 6px 8px;
+  text-decoration: none; margin: -6px -8px; transition: background .2s ease, transform .2s ease; }
+.sl-dashboard-category + .sl-dashboard-category { margin-top: 16px; }
+.sl-dashboard-category > div { display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+.sl-dashboard-category:hover, .sl-dashboard-category:focus-visible { background: rgba(180,86,45,.09); transform: translateX(3px); }
+.sl-dashboard-category:hover > div span { color: #c56d47; }
+
+.sl-bookmark-reminder { background: rgba(185,96,50,.06); border: 1px solid rgba(190,112,76,.24);
+  border-radius: 13px; padding: 15px; margin: 17px 0 12px; }
+.sl-reminder-toggle { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.sl-reminder-toggle input { width: 18px; height: 18px; accent-color: #b95e37; }
+.sl-reminder-toggle-icon { color: #b95e37; display: inline-flex; }
+.sl-reminder-toggle strong, .sl-reminder-toggle small { display: block; }
+.sl-reminder-toggle strong { font-size: 14px; }
+.sl-reminder-toggle small { margin-top: 3px; color: var(--muted, #8a7c75); font-size: 11px; }
+.sl-bookmark-reminder > .sl-time-fields { margin-top: 14px; }
+@media (max-width: 1260px) { .sl-reminder-form { grid-template-columns: 1fr 1fr; } .sl-reminder-form .sl-time-fields { grid-column: 1 / -1; } }
+@media (max-width: 650px) { .sl-reminder-form { grid-template-columns: 1fr; } .sl-reminder-form .sl-time-fields { grid-column: auto; } .sl-time-fields { grid-template-columns: repeat(3, minmax(58px,1fr)); } .sl-time-fields label:first-child { grid-column: 1/-1; } }
+@media (prefers-reduced-motion: reduce) { .sl-reminder-toast, .sl-category-card, .sl-dashboard-category, .sl-reminder-stat { animation: none; transition: none; } }

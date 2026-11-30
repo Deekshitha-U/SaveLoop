@@ -1,32 +1,42 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Sparkles, WandSparkles, Link2, CalendarClock, Check, AlertTriangle, Info, Pencil, Tags, ShieldCheck } from 'lucide-react';
+import { Sparkles, WandSparkles, Link2, BellRing, Check, AlertTriangle, Info, Pencil, Tags, ShieldCheck } from 'lucide-react';
 import Button from '../common/Button';
 import Input from '../common/Input';
 import { useBookmarkStore } from '../../store/bookmarkStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { aiService } from '../../services/aiService';
 import { reminderService } from '../../services/reminderService';
-import { toDateTimeLocal } from '../../utils/dateUtils';
-import './bookmark-analyzer.css';
+import ReminderTimeFields, { fieldsFromDate, dateFromFields } from '../reminders/ReminderTimeFields';
+import { prettyDateTime } from '../../utils/dateUtils';
+import { DEMO_MODE } from '../../config/firebase';
+
 
 const empty = { url: '', title: '', description: '', notes: '', tags: '', categoryId: '', status: 'pending', priority: 'normal' };
 const validUrl = (url) => /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url.trim());
 const displayPlatform = (name) => name ? name[0].toUpperCase() + name.slice(1) : 'Website';
+const visibleTitle = (value) => {
+  const text = String(value || '').replace(/\s+/g, ' ').trim();
+  return /^(?:#[a-z0-9_-]+[\s,;]*)+$/i.test(text) ? '' : text;
+};
+const labelTags = (values = []) => [...new Set((Array.isArray(values) ? values : [])
+  .map((tag) => String(tag).replace(/^#+/, '').toLowerCase().trim()).filter(Boolean))];
 
 export default function BookmarkForm({ initial = null }) {
   const navigate = useNavigate();
   const { create, update } = useBookmarkStore();
   const { categories, fetch } = useCategoryStore();
   const [form, setForm] = useState(empty);
-  const [remindAt, setRemindAt] = useState('');
+  const [addReminder, setAddReminder] = useState(false);
+  const [reminderTime, setReminderTime] = useState(() => fieldsFromDate());
   const [analysis, setAnalysis] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(Boolean(initial));
   const [analyzing, setAnalyzing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const requestSeq = useRef(0);
   const firstUrl = useRef(true);
+  const manualFields = useRef(new Set());
 
   useEffect(() => { fetch().catch((e) => toast.error(e.message)); }, [fetch]);
   useEffect(() => {
@@ -37,7 +47,10 @@ export default function BookmarkForm({ initial = null }) {
     setDetailsOpen(true);
   }, [initial]);
 
-  const patch = (key, value) => setForm((old) => ({ ...old, [key]: value }));
+  const patch = (key, value) => {
+    manualFields.current.add(key);
+    setForm((old) => ({ ...old, [key]: value }));
+  };
   const analyze = useCallback(async (url, showToast = false, typedFields = null) => {
     if (!validUrl(url)) {
       if (showToast) toast.error('Paste a complete http:// or https:// link first');
@@ -50,16 +63,27 @@ export default function BookmarkForm({ initial = null }) {
       const result = await aiService.categorize({ url, ...(typedFields || {}) });
       if (request !== requestSeq.current) return;
       setAnalysis(result);
-      const main = result?.suggestions?.find((s) => s.name && s.name !== 'Uncategorised');
-      const suggestedCategory = categories.find((category) => category.name.toLowerCase() === main?.name?.toLowerCase());
+      // Choose the first category the user actually has, not merely the top
+      // suggested category (which could be absent from their account).
+      const suggestedCategory = (result?.suggestions || [])
+        .map((suggestion) => categories.find((category) =>
+          category.name.toLowerCase() === String(suggestion.name || '').toLowerCase()))
+        .find(Boolean);
+      const extractedTitle = visibleTitle(result?.title);
+      const extractedTags = labelTags([
+        ...(result?.extractedTags || []), ...(result?.suggestedTags || []),
+      ]);
       setForm((old) => {
         if (old.url !== url) return old;
         return {
           ...old,
-          title: old.title.trim() || result.title || '',
-          description: old.description.trim() || result.description || '',
-          tags: old.tags.trim() || [...new Set([...(result.extractedTags || []), ...(result.suggestedTags || [])])].map((tag) => `#${tag}`).join(' '),
-          categoryId: old.categoryId || suggestedCategory?._id || '',
+          // A title never comes from tags. Preserve deliberate user edits.
+          title: manualFields.current.has('title') ? old.title : (extractedTitle || old.title),
+          description: manualFields.current.has('description') ? old.description : (result?.description || old.description),
+          tags: manualFields.current.has('tags') ? old.tags : (extractedTags.length
+            ? extractedTags.map((tag) => `#${tag}`).join(' ') : old.tags),
+          categoryId: manualFields.current.has('categoryId') ? old.categoryId
+            : (suggestedCategory?._id || old.categoryId),
         };
       });
       if (result.status === 'limited' || result.status === 'unavailable') setDetailsOpen(true);
@@ -91,20 +115,43 @@ export default function BookmarkForm({ initial = null }) {
     ++requestSeq.current;
     setAnalyzing(false);
     setAnalysis(null);
-    setForm((old) => ({ ...old, url: value }));
+    setForm((old) => {
+      if (old.url === value) return old;
+      // A new post must not inherit the previous post's title/tags/category.
+      // Keep personal notes and other user-selected bookmark settings.
+      manualFields.current = new Set();
+      return { ...old, url: value, title: '', description: '', tags: '', categoryId: '' };
+    });
   };
 
   const submit = async (event) => {
     event.preventDefault();
     if (!validUrl(form.url)) return toast.error('Enter a valid HTTP/HTTPS URL');
+    const reminderDate = addReminder ? dateFromFields(reminderTime) : null;
+    if (addReminder && (!reminderDate || reminderDate.getTime() <= Date.now())) {
+      toast.error('Choose a future date and time for your reminder');
+      return;
+    }
     setSubmitting(true);
     try {
       const payload = { ...form, categoryId: form.categoryId || null };
+      // Always save the bookmark first, because Reminder.bookmarkId is required.
       const bookmark = initial ? await update(initial._id, payload) : await create(payload);
-      if (remindAt) await reminderService.create({ bookmarkId: bookmark._id, remindAt: new Date(remindAt).toISOString() });
-      toast.success(initial ? 'Bookmark updated' : 'Link saved to your library!');
+      if (reminderDate) {
+        try {
+          await reminderService.create({ bookmarkId: bookmark._id, remindAt: reminderDate.toISOString() });
+          window.dispatchEvent(new Event('saveloop:reminders-changed'));
+          toast.success(`Bookmark saved with a reminder for ${prettyDateTime(reminderDate)}`);
+        } catch (error) {
+          console.error('[SaveLoop] Reminder creation failed after bookmark save:', error);
+          toast.error('Bookmark saved, but its reminder could not be created. Try again from Reminders.');
+        }
+      } else {
+        toast.success(initial ? 'Bookmark updated' : 'Link saved to your library!');
+      }
       navigate(`/app/bookmarks/${bookmark._id}`);
-    } catch (error) { toast.error(error.message); } finally { setSubmitting(false); }
+    } catch (error) { toast.error(error.message); }
+    finally { setSubmitting(false); }
   };
 
   const matchedCategory = categories.find((category) => category._id === form.categoryId);
@@ -116,6 +163,7 @@ export default function BookmarkForm({ initial = null }) {
       <span className="pill-accent"><Link2 size={15}/> Save from anywhere</span>
       <h3 className="analyzer-intro">Paste a link. SaveLoop will try to organise it.</h3>
       <p className="analyzer-help">Supports YouTube, Instagram, Facebook, Pinterest, LinkedIn and websites. Some platforms restrict access to post details.</p>
+      {DEMO_MODE && <p className="analyzer-help">Automatic post details are unavailable in this preview; you can still save links and add details manually.</p>}
       <div className="url-field">
         <Input label="Link URL *" type="url" placeholder="Paste a post, video, Pin, or article URL" value={form.url} onChange={(event) => changeUrl(event.target.value)} required />
         <Button variant="secondary" loading={analyzing} disabled={!validUrl(form.url)} onClick={() => analyze(form.url, true, { title: form.title, description: form.description, notes: form.notes, tags: form.tags })}>
@@ -131,9 +179,9 @@ export default function BookmarkForm({ initial = null }) {
         </div>
       </div>}
       {(form.title || form.description || form.tags || form.categoryId) && !detailsOpen && <div className="analyzer-preview">
-        <strong>{form.title || 'Saved link'}</strong>
-        <small>{displayPlatform(detected)} · {matchedCategory?.name || 'Uncategorised'}</small>
-        {form.tags && <div className="analyzer-tagline">{form.tags.slice(0, 150)}</div>}
+        <strong>{form.title || 'Title unavailable — add one if you like'}</strong>
+        <small>{displayPlatform(detected)} · Category: {matchedCategory?.name || 'Uncategorised'}</small>
+        {form.tags && <div className="analyzer-tagline">Tags: {form.tags.slice(0, 150)}</div>}
       </div>}
       <button className="analyzer-details-toggle" type="button" onClick={() => setDetailsOpen(!detailsOpen)}>
         <Pencil size={15}/> {detailsOpen ? 'Hide optional details' : 'Review / edit title, tags and category'}
@@ -153,9 +201,16 @@ export default function BookmarkForm({ initial = null }) {
             <option value="pending">Pending</option><option value="completed">Completed</option><option value="archived">Archived</option></select></label>
         </div>
         <label className="field"><span className="field-label">Priority</span><select className="input" value={form.priority} onChange={(event) => patch('priority', event.target.value)}><option value="normal">Normal</option><option value="high">High priority</option><option value="low">Low priority</option></select></label>
-        <label className="field"><span className="field-label"><CalendarClock size={15}/> Reminder (optional)</span>
-          <input className="input" type="datetime-local" min={toDateTimeLocal(new Date())} value={remindAt} onChange={(event) => setRemindAt(event.target.value)}/></label>
+
       </div>}
+      <section className="sl-bookmark-reminder">
+        <label className="sl-reminder-toggle">
+          <input type="checkbox" checked={addReminder} onChange={(event) => setAddReminder(event.target.checked)} />
+          <span className="sl-reminder-toggle-icon"><BellRing size={19} aria-hidden="true" /></span>
+          <span><strong>Set a reminder</strong><small>Get a notification when it's time to revisit this bookmark.</small></span>
+        </label>
+        {addReminder && <ReminderTimeFields prefix="bookmark-reminder" value={reminderTime} onChange={setReminderTime} />}
+      </section>
       <div className="analyzer-footer-note"><Info size={15}/> You can save only a URL. Missing details can be added later.</div>
       <div className="form-actions"><Button variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
         <Button type="submit" loading={submitting}><Check size={17}/>{initial ? 'Save changes' : 'Save bookmark'}</Button></div>
@@ -169,7 +224,7 @@ export default function BookmarkForm({ initial = null }) {
       </div>
       <div className="panel aside-panel"><h3><Tags size={18}/> Link information</h3>
         <div className="detected-platform">{detected ? displayPlatform(detected) : 'Waiting for URL'}</div>
-        <p>{analysis?.source && analysis.source !== 'none' ? `Source: ${analysis.source}` : 'Original links are saved without downloading restricted media.'}</p>
+        <p>Only information made available by the original website is used.</p>
       </div>
       <div className="panel aside-panel"><h3><AlertTriangle size={18}/> Privacy & access</h3>
         <p>Private or restricted posts may not provide captions or hashtags. SaveLoop never guesses unseen video content. Public website analysis may use an external metadata provider.</p>
