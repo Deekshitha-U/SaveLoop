@@ -1,7 +1,7 @@
 import User from '../models/User.js';
 import Category from '../models/Category.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-const defaults = ['Technology','Education','Career','Food','Health','Finance','Travel','Entertainment','Lifestyle','Design','Other'];
+const defaults = ['Technology','Education','Career','Food','Health','Business','Finance','Travel','Entertainment','Lifestyle','Design','Other'];
 export const syncUser = asyncHandler(async (req, res) => {
   const uid = req.uid;
   const incomingName = req.firebaseUser.name || req.firebaseUser.email?.split('@')[0] || 'SaveLoop User';
