@@ -16,7 +16,7 @@ async function trustedJson(endpoint, options = {}) {
   const response = await fetch(target, {
     method: 'GET', redirect: 'error',
     headers: { Accept: 'application/json', ...options.headers },
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(options.timeoutMs ?? 5000),
   });
   if (!response.ok) throw new Error(`Provider did not supply metadata (HTTP ${response.status})`);
   if (Number(response.headers.get('content-length')) > MAX_BYTES) throw new Error('Metadata response too large');
@@ -52,6 +52,30 @@ function pinterestId(url) {
   const match = new URL(url).pathname.match(/\/pin\/(\d+)/);
   return match?.[1] || null;
 }
+// Fallback for readable article/blog URLs when a metadata provider is blocked,
+// slow or rate-limited. This is an inference from URL text, NOT scraped content.
+// Deliberately ignore opaque IDs and generic filenames: no invented video details.
+function inferTitleFromReadablePath(url) {
+  const raw = new URL(url).pathname.split('/').filter(Boolean).at(-1) || '';
+  let segment;
+  try { segment = decodeURIComponent(raw); } catch { segment = raw; }
+  const words = segment.replace(/\.(?:html?|php|aspx?)$/i, '')
+    .replace(/[-_]+/g, ' ').replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const meaningful = words.split(' ').filter((word) => /\p{L}{4,}/u.test(word));
+  if (meaningful.length < 3 || words.length < 20) return '';
+  return clean(words[0].toUpperCase() + words.slice(1), 200);
+}
+function fallbackForReadableWebsiteUrl(url, platform, fallback) {
+  if (!['website', 'medium', 'github'].includes(platform)) return fallback;
+  const title = inferTitleFromReadablePath(url);
+  if (!title) return fallback;
+  return {
+    ...fallback, title, source: 'url-path', status: 'limited',
+    message: 'Website metadata could not be retrieved. This title and category suggestion use words in the URL only, not the article contents. Please review them before saving.',
+  };
+}
+
 function looksLikeMetadataTitle(title, platform) {
   if (!title) return false;
   const lower = title.toLowerCase();
@@ -136,7 +160,7 @@ export async function getPermittedMetadata(input) {
       const apiKey = process.env.MICROLINK_API_KEY;
       const endpoint = new URL(apiKey ? 'https://pro.microlink.io' : 'https://api.microlink.io');
       endpoint.searchParams.set('url', url);
-      const data = await trustedJson(endpoint.toString(), { headers: apiKey ? { 'x-api-key': apiKey } : {} });
+      const data = await trustedJson(endpoint.toString(), { headers: apiKey ? { 'x-api-key': apiKey } : {}, timeoutMs: 10000 });
       const item = data?.status === 'success' ? data.data : null;
       const title = clean(item?.title, 200);
       const description = clean(item?.description);
@@ -150,7 +174,7 @@ export async function getPermittedMetadata(input) {
   } catch (error) {
     console.warn(`Metadata unavailable for ${platform}:`, error.message);
   }
-  return fallback;
+  return fallbackForReadableWebsiteUrl(url, platform, fallback);
 }
 
 // Keeps the original fallback used by existing bookmark CRUD logic.

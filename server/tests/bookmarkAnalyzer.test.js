@@ -118,3 +118,49 @@ test('User-provided social caption enables classification when platform access i
     assert.equal(result.title, '');
   } finally { reset(); }
 });
+
+const entrepreneurUrl = 'https://www.entrepreneur.com/building-a-business/i-spent-1-million-on-a-domain-but-not-every-premium-domain-is-a-smart-business-investment-heres-how-to-tell';
+
+test('Article with unavailable Microlink metadata gets honest URL-text title and Business category', async () => {
+  delete process.env.OPENAI_API_KEY;
+  globalThis.fetch = async () => { throw new Error('Microlink rate limit or timeout'); };
+  try {
+    const result = await analyzeBookmark({ url: entrepreneurUrl }, [{ name: 'Business' }, { name: 'Finance' }]);
+    assert.equal(result.status, 'limited');
+    assert.equal(result.source, 'url-path');
+    assert.match(result.title, /million on a domain/i);
+    assert.match(result.message, /URL only, not the article contents/i);
+    assert.equal(result.suggestedCategory, 'Business');
+    assert.equal(result.suggestions[0].confidence, 'low');
+    assert.equal(result.aiUsed, false);
+  } finally { reset(); }
+});
+
+test('URL-derived business article uses available Finance category if Business is missing', async () => {
+  globalThis.fetch = async () => { throw new Error('Microlink unavailable'); };
+  try {
+    const result = await analyzeBookmark({ url: entrepreneurUrl }, [{ name: 'Finance' }], { useLLM: false });
+    assert.equal(result.suggestedCategory, 'Finance');
+    assert.ok(result.suggestions.some((s) => s.name === 'Business'));
+  } finally { reset(); }
+});
+
+test('Opaque URLs remain limited and do not get fabricated content', async () => {
+  globalThis.fetch = async () => { throw new Error('Microlink unavailable'); };
+  try {
+    const result = await getPermittedMetadata('https://example.com/article/12345');
+    assert.equal(result.status, 'limited');
+    assert.equal(result.title, '');
+    assert.equal(result.source, 'none');
+  } finally { reset(); }
+});
+
+test('Successful article metadata is used instead of URL title', async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({status:'success',data:{title:'Real article heading',description:'Domain branding strategy'}}),{status:200});
+  try {
+    const result = await getPermittedMetadata(entrepreneurUrl);
+    assert.equal(result.source, 'microlink');
+    assert.equal(result.title, 'Real article heading');
+    assert.equal(result.status, 'available');
+  } finally { reset(); }
+});
